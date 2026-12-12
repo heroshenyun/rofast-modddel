@@ -91,13 +91,12 @@ class ModddelDataLineRuleTest extends DataRuleTestSupport {
     }
 
     @Test
-    void getDataFilter_singleQuoteInValue_sqlEscapedButNotUnescaped() {
-        // 现状锁定：escapeSql 产出 SQL 风格双单引号，但 PolishReader 不做反解，值原样保留 O''Brien
-        // （潜在缺陷：含单引号的用户值无法命中数据，见 todo.md 挂账）
+    void getDataFilter_singleQuoteInValue_roundTripsToRaw() {
+        // 修复验证：占位符值按 Polish 反斜杠转义，PolishReader 精确反解，含单引号的用户值可正确命中
         ThreadLocalTools.set(ThreadLocalTools.MODDDEL_USER_ID, "O'Brien");
         insertLineRule("student", "(name eq '${userId}')", List.of("height"));
         var notation = lineRule().getDataFilter("student");
-        assertEquals("O''Brien", notation.getField("name", JudgeSymbol.EQ));
+        assertEquals("O'Brien", notation.getField("name", JudgeSymbol.EQ));
     }
 
     // ==================== getForbiddenFields ====================
@@ -174,12 +173,23 @@ class ModddelDataLineRuleTest extends DataRuleTestSupport {
         assertTrue(notation.containsField("delAt"));
         assertEquals(Tools.NOT_DEL_STR, notation.getField("delAt", JudgeSymbol.EQ));
 
-        // 用 Map 做内存求值：PolishExpression.execute 对 POJO 用 getDeclaredMethod，
-        // 继承自 DbModddel 的 delAt getter 会 NoSuchMethod（现状，见 todo.md）
+        // Map 与 POJO 两种内存求值路径均验证（execute 已沿类层级解析继承字段 delAt 的 getter）
         assertTrue(notation.test(java.util.Map.of("name", "张三", "age", 20, "delAt", Tools.NOT_DEL_STR)));
         assertFalse(notation.test(java.util.Map.of("name", "李四", "age", 20, "delAt", Tools.NOT_DEL_STR)));
         assertFalse(notation.test(java.util.Map.of("name", "张三", "age", 10, "delAt", Tools.NOT_DEL_STR)));
         assertFalse(notation.test(java.util.Map.of("name", "张三", "age", 20, "delAt", "2020-01-01 00:00:00.000")));
+    }
+
+    @Test
+    void execute_inheritedGetter_evaluatesOnPojo() {
+        // ③ 回归：delAt getter 继承自 DbModddel，execute 沿类层级查找，
+        // 对 POJO 的继承字段内存求值不再抛 NoSuchMethodException
+        var s = student("s1", "张三", 20);
+        s.setDelAt(Tools.NOT_DEL_TIME);
+        var notation = new PolishNotation("(delAt eq '" + Tools.NOT_DEL_TIME + "')");
+        assertTrue(notation.test(s));
+        s.setDelAt(java.time.LocalDateTime.of(2020, 1, 1, 0, 0));
+        assertFalse(notation.test(s));
     }
 
     @Test

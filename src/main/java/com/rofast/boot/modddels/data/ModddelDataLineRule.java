@@ -16,7 +16,6 @@ import com.rofast.boot.modddels.mq.interfaze.ModddelMq;
 import com.rofast.boot.polish.PolishFields;
 import com.rofast.boot.polish.PolishNotation;
 import com.rofast.boot.polish.support.Polish;
-import com.rofast.boot.repository.SqlDialectResolver;
 import com.rofast.boot.tools.SpringUtils;
 import com.rofast.boot.tools.ThreadLocalTools;
 import com.rofast.boot.tools.Tools;
@@ -165,8 +164,8 @@ public class ModddelDataLineRule extends SingleLevelLocalModddel<ModddelDataLine
             if (value == null) {
                 replacement = "null";
             } else if (hasQuotes) {
-                // 已有单引号的占位符，值需要转义处理
-                replacement = "'" + escapeSql(value) + "'";
+                // 已有单引号的占位符，值按 Polish 反斜杠转义，保证与 PolishReader 一次往返
+                replacement = "'" + Polish.escape(value) + "'";
             } else {
                 // 没有单引号的占位符，直接替换（适合数字类型）
                 replacement = value;
@@ -176,14 +175,6 @@ public class ModddelDataLineRule extends SingleLevelLocalModddel<ModddelDataLine
         }
         matcher.appendTail(sb);
         return sb.toString();
-    }
-
-    /**
-     * 方言感知的 SQL 值转义：经 SqlDialectResolver 解析当前方言，
-     * 未注册任何实现时回退内置 MariaDB/MySQL 方言。
-     */
-    private static String escapeSql(Object value) {
-        return SqlDialectResolver.dialect().escapeValue(value);
     }
 
 

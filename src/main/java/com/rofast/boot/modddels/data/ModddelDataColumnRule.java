@@ -17,7 +17,6 @@ import com.rofast.boot.modddels.http.support.RequestMethod;
 import com.rofast.boot.modddels.mq.interfaze.ModddelMq;
 import com.rofast.boot.polish.PolishNotation;
 import com.rofast.boot.polish.support.Polish;
-import com.rofast.boot.repository.SqlDialectResolver;
 import com.rofast.boot.tools.*;
 import lombok.*;
 import lombok.extern.log4j.Log4j2;
@@ -311,7 +310,7 @@ public class ModddelDataColumnRule extends DoubleLevelLocalModddel<ModddelDataCo
             if (value == null) {
                 replacement = "null";
             } else if (hasQuotes) {
-                replacement = "'" + escapeSql(value) + "'";
+                replacement = "'" + Polish.escape(value) + "'";
             } else {
                 replacement = value;
             }
@@ -320,14 +319,6 @@ public class ModddelDataColumnRule extends DoubleLevelLocalModddel<ModddelDataCo
         }
         matcher.appendTail(sb);
         return sb.toString();
-    }
-
-    /**
-     * 方言感知的 SQL 值转义：经 SqlDialectResolver 解析当前方言，
-     * 未注册任何实现时回退内置 MariaDB/MySQL 方言。
-     */
-    private static String escapeSql(Object value) {
-        return SqlDialectResolver.dialect().escapeValue(value);
     }
 
     /**

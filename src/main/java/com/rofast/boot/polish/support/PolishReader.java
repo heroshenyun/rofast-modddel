@@ -309,7 +309,7 @@ public class PolishReader {
     private static PolishExpression parseObject(char[] w3, String field, JudgeSymbol operator) {
         String str = new String(w3).trim();
         if (str.startsWith("'")) {
-            return new PolishExpression(field, operator, str.substring(1, str.length() - 1), ValueType.STRING);
+            return new PolishExpression(field, operator, Polish.unescape(str.substring(1, str.length() - 1)), ValueType.STRING);
         } else if ("null".equalsIgnoreCase(str)) {
             throw new ParamDisallowedException(
                     "该操作符(" + operator + ")后面接null不合适,value:" + str
@@ -349,20 +349,13 @@ public class PolishReader {
             boolean reading = false;
             for (int i = 0; i < cs.length; i++) {
                 char c = cs[i];
-                if (c == '\'') {
-                    if (i == 0) {
-                        reading = true;
-                        continue;
-                    } else if (reading && cs[i - 1] == '\\') {
-                        // 转义字符，不当作单引号处理
-                    } else {
-                        if (reading) {
-                            res.add(sb.toString());
-                            sb = new StringBuilder();
-                        }
-                        reading = !reading;
-                        continue;
+                if (c == '\'' && !isEscapedQuote(cs, i)) {
+                    if (reading) {
+                        res.add(Polish.unescape(sb.toString()));
+                        sb.setLength(0);
                     }
+                    reading = !reading;
+                    continue;
                 }
                 if (reading) {
                     sb.append(c);
@@ -387,5 +380,14 @@ public class PolishReader {
             throw new ParamDisallowedException("in not_in 后面解析不到参数:" + new String(cs));
         }
         return new PolishExpression(field, operator, res, type);
+    }
+
+    /** 判断位置 i 的单引号是否被反斜杠转义：统计其前面连续反斜杠个数，奇数即被转义。 */
+    private static boolean isEscapedQuote(char[] cs, int i) {
+        int backslashes = 0;
+        for (int k = i - 1; k >= 0 && cs[k] == '\\'; k--) {
+            backslashes++;
+        }
+        return (backslashes & 1) == 1;
     }
 }

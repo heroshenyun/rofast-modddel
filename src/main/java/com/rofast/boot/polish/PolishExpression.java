@@ -10,6 +10,7 @@ import com.rofast.boot.tools.Tools;
 import com.rofast.boot.tools.InjectTools;
 
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
@@ -113,7 +114,11 @@ public class PolishExpression {
         if (obj instanceof Map) {
             value1 = ((Map) obj).get(this.field);
         } else {
-            var method = obj.getClass().getDeclaredMethod(this.fieldGetter);
+            var method = resolveGetter(obj.getClass(), this.fieldGetter);
+            if (method == null) {
+                throw new NoSuchMethodException(this.fieldGetter + " not found on " + obj.getClass().getName());
+            }
+            method.setAccessible(true);
             value1 = method.invoke(obj);
         }
 
@@ -136,6 +141,21 @@ public class PolishExpression {
             default -> throw new ParamDisallowedException("PolishExpression暂不支持的操作符:" + operator);
         };
 
+    }
+
+    /**
+     * 沿类层级（含父类）查找无参 getter，解决继承字段（如 DbModddel 的 delAt/crtAt）
+     * 在内存求值时 getDeclaredMethod 只查本类导致 NoSuchMethodException 的问题。
+     */
+    private static Method resolveGetter(Class<?> clazz, String getterName) {
+        for (Class<?> c = clazz; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                return c.getDeclaredMethod(getterName);
+            } catch (NoSuchMethodException ignored) {
+                // 继续向父类查找
+            }
+        }
+        return null;
     }
 
     private static boolean containsInList(Object fieldValue, Object target) {

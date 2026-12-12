@@ -91,7 +91,43 @@ public class Polish {
     }
 
     private static String escapeQuote(Object item) {
-        return String.valueOf(item).replace("'", "\\'");
+        return escape(String.valueOf(item));
+    }
+
+    /**
+     * Polish 源码层转义：反斜杠翻倍、单引号转义为 \'，使含特殊字符的值能安全嵌入
+     * '...' 字面量，并与 {@link #unescape} 构成精确的一次往返（这是 Polish 语法的
+     * 唯一转义口径，SQL 层转义由方言 escapeValue 在编译期单独负责）。
+     */
+    public static String escape(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        return raw.replace("\\", "\\\\").replace("'", "\\'");
+    }
+
+    /**
+     * {@link #escape} 的逆操作：\\\\ 还原为 \，\' 还原为 '；
+     * 非预期的反斜杠序列原样保留，兼容存量语句。
+     */
+    public static String unescape(String escaped) {
+        if (escaped == null || escaped.indexOf('\\') < 0) {
+            return escaped;
+        }
+        var sb = new StringBuilder(escaped.length());
+        for (int i = 0; i < escaped.length(); i++) {
+            char c = escaped.charAt(i);
+            if (c == '\\' && i + 1 < escaped.length()) {
+                char n = escaped.charAt(i + 1);
+                if (n == '\\' || n == '\'') {
+                    sb.append(n);
+                    i++;
+                    continue;
+                }
+            }
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     public static PolishFields fs(String fields) {
