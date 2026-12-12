@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<!-- groupId 用 io.gitee.<Gitee登录名> 以便 Maven Central 命名空间验证；
+	     Java 包名保留 com.rofast.boot，groupId 与包名不要求一致 -->
+	<groupId>io.gitee.heroshenyun</groupId>
+	<artifactId>rofast-modddel</artifactId>
+	<version>3.0.1</version>
+	<name>rofast-modddel</name>
+	<description>基于元数据的模型驱动 Java 后端快速开发框架（运行时模型引擎）</description>
+	<licenses>
+		<license>
+			<name>Apache License, Version 2.0</name>
+			<url>https://www.apache.org/licenses/LICENSE-2.0</url>
+		</license>
+	</licenses>
+	<!-- Gitee 主仓地址（已定：Gitee 为主 + GitHub 镜像；Maven Central 必填项） -->
+	<url>https://gitee.com/heroshenyun/rofast-modddel</url>
+	<scm>
+		<connection>scm:git:https://gitee.com/heroshenyun/rofast-modddel.git</connection>
+		<developerConnection>scm:git:git@gitee.com:heroshenyun/rofast-modddel.git</developerConnection>
+		<url>https://gitee.com/heroshenyun/rofast-modddel</url>
+	</scm>
+	<developers>
+		<developer>
+			<name>heroshenyun</name>
+			<email>heroshenyun@163.com</email>
+		</developer>
+	</developers>
+	<properties>
+		<java.version>17</java.version>
+		<maven.compiler.release>17</maven.compiler.release>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+		<spring-boot.version>3.5.16</spring-boot.version>
+		<spring-cloud.version>2025.0.0</spring-cloud.version>
+	</properties>
+	<!-- 库的标准姿势：不继承 spring-boot-starter-parent（应用向），改用 BOM import 管理版本。
+	     消费方应用自己的 dependencyManagement 优先级更高，不会被此处版本强制对齐。 -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-dependencies</artifactId>
+				<version>${spring-boot.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-dependencies</artifactId>
+				<version>${spring-cloud.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jdbc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-loadbalancer</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.alibaba</groupId>
+			<artifactId>fastjson</artifactId>
+			<version>2.0.45</version>
+		</dependency>
+		<dependency>
+			<groupId>com.auth0</groupId>
+			<artifactId>java-jwt</artifactId>
+			<version>4.4.0</version>
+		</dependency>
+		<dependency>
+			<groupId>com.alibaba</groupId>
+			<artifactId>easyexcel</artifactId>
+			<version>4.0.3</version>
+		</dependency>
+		<!-- SSE流式响应（可选，通用流式API需引入） -->
+		<dependency>
+			<groupId>io.projectreactor</groupId>
+			<artifactId>reactor-core</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-webflux</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<!-- WebSocket（可选，启用 modddels.ws.enabled=true 时需引入） -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-websocket</artifactId>
+			<optional>true</optional>
+		</dependency>
+	</dependencies>
+	<!-- 开源发布：已移除内部 Nexus 私服地址。发布到 Maven Central 时在此配置 release 仓库、GPG 签名与 sources/javadoc 插件 -->
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.13.0</version>
+				<configuration>
+					<release>${maven.compiler.release}</release>
+					<encoding>${project.build.sourceEncoding}</encoding>
+				</configuration>
+			</plugin>
+			<!-- 脱离 Boot parent 后需显式指定 surefire 3.x，否则默认 2.12.4 无法运行 JUnit 5 -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.2.5</version>
+			</plugin>
+		</plugins>
+	</build>
+
+	<profiles>
+		<!-- 发布到 Maven Central：mvn deploy -P release
+		     前置条件：
+		     1) central.sonatype.com 注册账号并验证命名空间 io.gitee.heroshenyun（在该 Gitee 账号下建指定名称的公开仓库验证）
+		     2) 本机 ~/.m2/settings.xml 配置 <server><id>central</id> 的 Portal Token（切勿提交到仓库）
+		     3) 安装 GPG 并生成密钥对，公钥上传到公共密钥服务器（如 keys.openpgp.org） -->
+		<profile>
+			<id>release</id>
+			<build>
+				<plugins>
+					<!-- Central 要求：源码包 -->
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-source-plugin</artifactId>
+						<version>3.3.1</version>
+						<executions>
+							<execution>
+								<id>attach-sources</id>
+								<goals><goal>jar-no-fork</goal></goals>
+							</execution>
+						</executions>
+					</plugin>
+					<!-- Central 要求：javadoc 包（中文注释需指定 UTF-8，关闭 doclint 避免严格检查阻断发布） -->
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-javadoc-plugin</artifactId>
+						<version>3.11.2</version>
+						<configuration>
+							<charset>UTF-8</charset>
+							<encoding>UTF-8</encoding>
+							<doclint>none</doclint>
+						</configuration>
+						<executions>
+							<execution>
+								<id>attach-javadocs</id>
+								<goals><goal>jar</goal></goals>
+							</execution>
+						</executions>
+					</plugin>
+					<!-- Central 要求：GPG 签名 -->
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-gpg-plugin</artifactId>
+						<version>3.2.7</version>
+						<configuration>
+							<!-- 钉死 GnuPG 绝对路径，避免与 Git 自带 gpg（旧版 agent/keyboxd）抢管道；
+							     其他贡献者可用 -Dgpg.executable=gpg 覆盖 -->
+							<executable>C:/Program Files/GnuPG/bin/gpg.exe</executable>
+						</configuration>
+						<executions>
+							<execution>
+								<id>sign-artifacts</id>
+								<phase>verify</phase>
+								<goals><goal>sign</goal></goals>
+							</execution>
+						</executions>
+					</plugin>
+					<!-- Central Portal 发布插件（替代已停用的 OSSRH nexus-staging） -->
+					<plugin>
+						<groupId>org.sonatype.central</groupId>
+						<artifactId>central-publishing-maven-plugin</artifactId>
+						<version>0.12.0</version>
+						<extensions>true</extensions>
+						<configuration>
+							<publishingServerId>central</publishingServerId>
+							<!-- 上传后到 Portal 手动确认发布；熟练后可改 true -->
+							<autoPublish>false</autoPublish>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
+</project>

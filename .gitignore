@@ -1,0 +1,21 @@
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+*.iml
+.idea/
+.settings/
+.classpath
+.project
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# 内部存档：开源筹备过程记录（决策日志/本机环境备忘/凭据位置，不随仓库发布）
+doc/开源项目记录.md
